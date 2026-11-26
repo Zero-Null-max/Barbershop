@@ -121,6 +121,12 @@ namespace Barbershop
                             Pause(); 
                             break;
                         }
+                    case "11":
+                        {
+                            AddRecord();
+                            Pause();
+                            break;
+                        }
                     case "0":
                         {
                             Console.WriteLine("До побачення!");
@@ -366,11 +372,79 @@ namespace Barbershop
                 average = 0;
             }
         }
-
-
         static void Pause()
         {
             Console.ReadKey(true);
         }
+
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(text)) return text;
+                Console.WriteLine("Помилка: поле не може бути порожнім!");
+            }
+        }
+
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = (Console.ReadLine() ?? "").Trim();
+                string[] formats = { "dd.MM.yyyy HH:mm", "dd.MM.yyyy" };
+                if (DateTime.TryParseExact(input, formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime result))
+                {
+                    return result;
+                }
+                Console.WriteLine("Помилка: введіть дату у форматі дд.мм.рррр гг:хх (або дд.мм.рррр)");
+            }
+        }
+
+        static bool ReadBool(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string ans = (Console.ReadLine() ?? "").Trim().ToLower();
+                if (ans == "так") return true;
+                if (ans == "ні") return false;
+                Console.WriteLine("Помилка: введіть 'так' або 'ні'!");
+            }
+        }
+
+        static void AddRecord()
+        {
+            if (count == Capacity)
+            {
+                Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+
+            string client = ReadText("Клієнт: ");
+            string master = ReadText("Майстер: ");
+            int code = ReadInt("Код послуги (1-10) ", 1, 10);
+            DateTime date = ReadDate("Дата й час (дд.мм.рррр гг:хх): ");
+            int mins = ReadInt("Тривалість у хвилинах ", 10, 240);
+            double price = ReadDouble("Ціна (грн) ", 50, 10000);
+            bool done = ReadBool("Чи виконано (так/ні): ");
+
+            ids[count] = nextId;
+            clients[count] = client;
+            masters[count] = master;
+            serviceCodes[count] = code;
+            dates[count] = date;
+            serviceDurations[count] = mins;
+            prices[count] = price;
+            isDone[count] = done;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Додано запис №{ids[count - 1]}.");
+        }
+
     }
 } 
