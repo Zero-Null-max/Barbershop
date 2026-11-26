@@ -121,9 +121,21 @@ namespace Barbershop
                             Pause(); 
                             break;
                         }
+                    case "10":
+                        {
+                            ShowRecords();
+                            Pause();
+                            break;
+                        }
                     case "11":
                         {
                             AddRecord();
+                            Pause();
+                            break;
+                        }
+                    case "12":
+                        {
+                            SeedRecords();
                             Pause();
                             break;
                         }
@@ -444,6 +456,51 @@ namespace Barbershop
             nextId++;
 
             Console.WriteLine($"Додано запис №{ids[count - 1]}.");
+        }
+
+        static void ShowRecords()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            Console.WriteLine($"{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Код",4}  {"Дата",-16} {"Хв",4} {"Ціна",8}  {"Виконано",-8}");
+            for (int i = 0; i < count; i++)
+            {
+                string mark = isDone[i] ? "так" : "ні";
+                Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{serviceCodes[i],4}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
+            }
+            Console.WriteLine($"\nЗаписів: {count}.");
+        }
+
+        static void SeedRecords()
+        {
+            string[] sClients = { "Андрій", "Максим", "Олег", "Дмитро", "Ігор" };
+            string[] sMasters = { "Артем", "Денис", "Артем", "Влад", "Денис" };
+            int[] sCodes = { 1, 2, 1, 3, 2 };
+            int[] sMins = { 45, 60, 40, 30, 55 };
+            double[] sPrices = { 500, 750, 450, 400, 700 };
+            bool[] sDone = { true, true, false, true, true };
+
+            int added = 0;
+            for (int i = 0; i < sClients.Length; i++)
+            {
+                if (count == Capacity) break;
+                ids[count] = nextId;
+                clients[count] = sClients[i];
+                masters[count] = sMasters[i];
+                serviceCodes[count] = sCodes[i];
+                dates[count] = DateTime.Now.AddDays(-i);
+                serviceDurations[count] = sMins[i];
+                prices[count] = sPrices[i];
+                isDone[count] = sDone[i];
+                count++;
+                nextId++;
+                added++;
+            }
+            Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
     }
