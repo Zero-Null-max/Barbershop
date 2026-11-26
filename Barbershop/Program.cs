@@ -473,6 +473,11 @@ namespace Barbershop
                 Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{serviceCodes[i],4}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
             }
             Console.WriteLine($"\nЗаписів: {count}.");
+
+            double weeklyRevenue = CalculateWeeklyStats(dates, serviceDurations, prices, isDone, count, out int weeklyMinutes, out double avgCheck);
+            Console.WriteLine($"Завантаженість майстрів за тиждень: {weeklyMinutes} хв ({weeklyMinutes / 60.0:F1} год)");
+            Console.WriteLine($"Виторг за тиждень: {weeklyRevenue:F2} грн (середній чек: {avgCheck:F2} грн)");
+
         }
 
         static void SeedRecords()
@@ -501,6 +506,27 @@ namespace Barbershop
                 added++;
             }
             Console.WriteLine($"Додано тестових записів: {added}.");
+        }
+
+        static double CalculateWeeklyStats(DateTime[] datesArr, int[] durationsArr, double[] pricesArr, bool[] doneArr, int currentCount, out int totalMinutes, out double averageCheck)
+        {
+            double revenue = 0;
+            totalMinutes = 0;
+            int completedCount = 0;
+            DateTime weekAgo = DateTime.Now.AddDays(-7);
+
+            for (int i = 0; i < currentCount; i++)
+            {
+                if (doneArr[i] && datesArr[i] >= weekAgo)
+                {
+                    revenue += pricesArr[i];
+                    totalMinutes += durationsArr[i];
+                    completedCount++;
+                }
+            }
+
+            averageCheck = completedCount > 0 ? revenue / completedCount : 0;
+            return revenue;
         }
 
     }
