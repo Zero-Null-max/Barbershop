@@ -5,6 +5,18 @@ namespace Barbershop
 {
     internal class Program
     {
+        const int Capacity = 100;
+        static int[] ids = new int[Capacity];
+        static string[] clients = new string[Capacity];
+        static string[] masters = new string[Capacity];
+        static int[] serviceCodes = new int[Capacity];
+        static DateTime[] dates = new DateTime[Capacity];
+        static int[] serviceDurations = new int[Capacity];
+        static double[] prices = new double[Capacity];
+        static bool[] isDone = new bool[Capacity];
+
+        static int count = 0;
+        static int nextId = 1;
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -136,7 +148,10 @@ namespace Barbershop
             Console.WriteLine("6. Найдовша стрижка");
             Console.WriteLine("7. Дослід: int проти масиву");
             Console.WriteLine("8. Видалити тривалість за номером"); 
-            Console.WriteLine("9. Показати статистику"); 
+            Console.WriteLine("9. Показати статистику");
+            Console.WriteLine("10. Показати всі записи (таблиця + підсумок)");
+            Console.WriteLine("11. Додати новий запис клієнта");
+            Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
 
 
             Console.WriteLine("0. Вихід ");
@@ -337,14 +352,19 @@ namespace Barbershop
 
         static void Statistics(double[] durations, int itemsCount, out double sum, out double average)
         {
-            sum = 0; 
-
-            for (int i = 0; i < itemsCount; i++) 
+            sum = 0;
+            for( int i = 0; i < itemsCount; i++)
             {
-                sum += durations[i]; 
+                sum += durations[i];
             }
-
-            average = itemsCount > 0 ? sum / itemsCount : 0; 
+            if (itemsCount > 0)
+            {
+                average = sum / itemsCount;
+            }
+            else
+            {
+                average = 0;
+            }
         }
 
 
