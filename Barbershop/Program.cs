@@ -20,6 +20,7 @@ namespace Barbershop
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Console.InputEncoding = System.Text.Encoding.UTF8;
 
             double[] durations = new double[100];
             int itemsCount = 0;
@@ -139,6 +140,19 @@ namespace Barbershop
                             Pause();
                             break;
                         }
+                    case "13":
+                        {
+                            SearchByClient();
+                            Pause();
+                            break;
+                        }
+                    case "14":
+                        {
+                            SearchByPriceRange();
+                            Pause();
+                            break;
+                        }
+
                     case "0":
                         {
                             Console.WriteLine("До побачення!");
@@ -170,6 +184,8 @@ namespace Barbershop
             Console.WriteLine("10. Показати всі записи (таблиця + підсумок)");
             Console.WriteLine("11. Додати новий запис клієнта");
             Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
+            Console.WriteLine("13. Пошук за іменем клієнта");
+            Console.WriteLine("14. Пошук за діапазоном цін");
 
 
             Console.WriteLine("0. Вихід ");
@@ -419,11 +435,17 @@ namespace Barbershop
         {
             while (true)
             {
-                Console.Write(prompt);
+                Console.Write(prompt + " [1 - так, 0 - ні]: ");
                 string ans = (Console.ReadLine() ?? "").Trim().ToLower();
-                if (ans == "так") return true;
-                if (ans == "ні") return false;
-                Console.WriteLine("Помилка: введіть 'так' або 'ні'!");
+
+                // Перевіряємо цифри або літери
+                if (ans == "1" || ans == "так" || ans == "т" || ans == "+")
+                    return true;
+
+                if (ans == "0" || ans == "ні" || ans == "нi" || ans == "н" || ans == "-")
+                    return false;
+
+                Console.WriteLine("Помилка: введіть 1 (так) або 0 (ні)!");
             }
         }
 
@@ -529,5 +551,86 @@ namespace Barbershop
             return revenue;
         }
 
+
+        // 1. Пошук індексу за ID (повертає номер комірки або -1, якщо не знайдено)
+        static int FindIndexById(int id)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id) return i; 
+            }
+            return -1; 
+        }
+
+        // 2. Пошук за частиною імені клієнта (текстове поле)
+        static void SearchByClient()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            Console.Write("Введіть частину імені клієнта для пошуку: ");
+            string query = (Console.ReadLine() ?? "").Trim().ToLower();
+
+            int found = 0;
+            Console.WriteLine($"\n{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Ціна",8}  {"Дата",-16}");
+            for (int i = 0; i < count; i++)
+            {
+                if (clients[i].ToLower().Contains(query))
+                {
+                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{prices[i],8:F2}  {dates[i]:dd.MM.yyyy HH:mm}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Нічого не знайдено за вашим запитом.");
+            }
+            else
+            {
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+            }
+        }
+
+        static void SearchByPriceRange()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            double minPrice = ReadDouble("Введіть мінімальну ціну: ", 0, 400);
+            double maxPrice = ReadDouble("Введіть максимальну ціну: ", 0, 3000);
+
+            if (minPrice > maxPrice)
+            {
+                Console.WriteLine("Помилка: мінімальна ціна не може бути більшою за максимальну!");
+                return;
+            }
+
+            int found = 0;
+            Console.WriteLine($"\n{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Ціна",8}  {"Дата",-16}");
+            for (int i = 0; i < count; i++)
+            {
+                if (prices[i] >= minPrice && prices[i] <= maxPrice)
+                {
+                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{prices[i],8:F2}  {dates[i]:dd.MM.yyyy HH:mm}");
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Записів у цьому діапазоні цін не знайдено.");
+            }
+            else
+            {
+                Console.WriteLine($"\nЗнайдено записів: {found}.");
+            }
+        }
     }
 } 
