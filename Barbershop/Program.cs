@@ -20,7 +20,7 @@ namespace Barbershop
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.InputEncoding = System.Text.Encoding.UTF8;
+            Console.InputEncoding = System.Text.Encoding.Unicode;
 
             double[] durations = new double[100];
             int itemsCount = 0;
@@ -152,7 +152,18 @@ namespace Barbershop
                             Pause();
                             break;
                         }
-
+                    case "15":
+                        {
+                            EditRecordById();
+                            Pause();
+                            break;
+                        }
+                    case "16":
+                        {
+                            DeleteRecordById();
+                            Pause();
+                            break;
+                        }
                     case "0":
                         {
                             Console.WriteLine("До побачення!");
@@ -186,6 +197,8 @@ namespace Barbershop
             Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
             Console.WriteLine("13. Пошук за іменем клієнта");
             Console.WriteLine("14. Пошук за діапазоном цін");
+            Console.WriteLine("15. Змінити запис за номером (ID)");
+            Console.WriteLine("16. Видалити запис за номером (зі зсувом)");
 
 
             Console.WriteLine("0. Вихід ");
@@ -631,6 +644,95 @@ namespace Barbershop
             {
                 Console.WriteLine($"\nЗнайдено записів: {found}.");
             }
+        }
+
+
+        // 4. Зміна запису за ID (Enter залишає старе значення)
+        static void EditRecordById()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            int id = ReadInt("Введіть ID запису для редагування: ", 1, int.MaxValue);
+            int index = FindIndexById(id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису з ID {id} не знайдено!");
+                return;
+            }
+
+            Console.WriteLine($"\nРедагування запису №{id} (натисніть Enter, щоб залишити без змін):");
+
+            // Клієнт
+            Console.Write($"Клієнт [{clients[index]}]: ");
+            string newClient = (Console.ReadLine() ?? "").Trim();
+            if (newClient.Length > 0) clients[index] = newClient;
+
+            // Майстер
+            Console.Write($"Майстер [{masters[index]}]: ");
+            string newMaster = (Console.ReadLine() ?? "").Trim();
+            if (newMaster.Length > 0) masters[index] = newMaster;
+
+            // Ціна
+            Console.Write($"Ціна [{prices[index]:F2}]: ");
+            string newPriceStr = (Console.ReadLine() ?? "").Trim();
+            if (double.TryParse(newPriceStr, out double newPrice) && newPrice >= 50 && newPrice <= 10000)
+            {
+                prices[index] = newPrice;
+            }
+
+            Console.Write($"Виконано [{(isDone[index] ? "так" : "ні")}] (1 - так, 0 - ні, Enter - пропуск): ");
+            string newDoneStr = (Console.ReadLine() ?? "").Trim();
+            if (newDoneStr == "1" || newDoneStr.ToLower() == "так") isDone[index] = true;
+            else if (newDoneStr == "0" || newDoneStr.ToLower() == "ні") isDone[index] = false;
+
+            Console.WriteLine("Запис успішно оновлено!");
+        }
+
+        // 5. Видалення запису за ID зі зсувом УСІХ 8 паралельних масивів
+        static void DeleteRecordById()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            int id = ReadInt("Введіть ID запису для видалення: ", 1, int.MaxValue);
+            int index = FindIndexById(id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису з ID {id} не знайдено!");
+                return;
+            }
+
+            Console.Write($"Справді видалити запис №{id} ({clients[index]})? 1 (так) / 0 (ні)? ");
+            string confirm = (Console.ReadLine() ?? "").Trim().ToLower();
+            if (confirm != "так" && confirm != "1")
+            {
+                Console.WriteLine("Видалення скасовано.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                clients[i] = clients[i + 1];
+                masters[i] = masters[i + 1];
+                serviceCodes[i] = serviceCodes[i + 1];
+                dates[i] = dates[i + 1];
+                serviceDurations[i] = serviceDurations[i + 1];
+                prices[i] = prices[i + 1];
+                isDone[i] = isDone[i + 1];
+            }
+
+            count--; 
+            Console.WriteLine($"Запис №{id} успішно видалено зі зсувом! Залишилося: {count}.");
         }
     }
 } 
