@@ -164,6 +164,12 @@ namespace Barbershop
                             Pause();
                             break;
                         }
+                    case "17":
+                        {
+                            ShowSummary();
+                            Pause();
+                            break;
+                        }
                     case "0":
                         {
                             Console.WriteLine("До побачення!");
@@ -199,6 +205,8 @@ namespace Barbershop
             Console.WriteLine("14. Пошук за діапазоном цін");
             Console.WriteLine("15. Змінити запис за номером (ID)");
             Console.WriteLine("16. Видалити запис за номером (зі зсувом)");
+            Console.WriteLine("17. Зведені підсумки (Рівень Б)");
+
 
 
             Console.WriteLine("0. Вихід ");
@@ -733,6 +741,62 @@ namespace Barbershop
 
             count--; 
             Console.WriteLine($"Запис №{id} успішно видалено зі зсувом! Залишилося: {count}.");
+        }
+
+        static void CalculateSummary(out int totalCount, out double totalPrice, out double minPrice, out int minId, out double maxPrice, out int maxId, out double avgPrice)
+        {
+            totalCount = count;
+            totalPrice = 0;
+            minPrice = 0;
+            minId = 0;
+            maxPrice = 0;
+            maxId = 0;
+            avgPrice = 0;
+
+            if (count == 0) return; 
+
+            minPrice = prices[0];
+            minId = ids[0];
+            maxPrice = prices[0];
+            maxId = ids[0];
+
+            for (int i = 0; i < count; i++)
+            {
+                totalPrice += prices[i];
+
+                if (prices[i] < minPrice)
+                {
+                    minPrice = prices[i];
+                    minId = ids[i];
+                }
+
+                if (prices[i] > maxPrice)
+                {
+                    maxPrice = prices[i];
+                    maxId = ids[i];
+                }
+            }
+
+            avgPrice = totalPrice / count;
+        }
+
+        // 7. Виведення підсумків на екран
+        static void ShowSummary()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає!");
+                return;
+            }
+
+            CalculateSummary(out int totalCount, out double totalPrice, out double minPrice, out int minId, out double maxPrice, out int maxId, out double avgPrice);
+
+            Console.WriteLine("=== ЗВЕДЕНІ ПІДСУМКИ (ЗА ОДИН ПРОХІД) ===");
+            Console.WriteLine($"Усього записів: {totalCount}");
+            Console.WriteLine($"Загальна вартість усіх послуг: {totalPrice:F2} грн");
+            Console.WriteLine($"Найдешевша послуга: №{minId} ({minPrice:F2} грн)");
+            Console.WriteLine($"Найдорожча послуга: №{maxId} ({maxPrice:F2} грн)");
+            Console.WriteLine($"Середня ціна послуги: {avgPrice:F2} грн");
         }
     }
 } 
