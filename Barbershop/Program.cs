@@ -512,9 +512,16 @@ namespace Barbershop
                 return;
             }
 
+            if (!HasActiveServices())
+            {
+                Console.WriteLine("Немає активних послуг у довіднику! Спочатку додайте послугу (пункт 19).");
+                return;
+            }
+
+
             string client = ReadText("Клієнт: ");
             string master = ReadText("Майстер: ");
-            int code = ReadInt("Код послуги (1-10) ", 1, 10);
+            int code = ReadActiveServiceCode(); // вибирає з активного списку замість вводу наосліп
             DateTime date = ReadDate("Дата й час (дд.мм.рррр гг:хх): ");
             int mins = ReadInt("Тривалість у хвилинах ", 10, 240);
             double price = ReadDouble("Ціна (грн) ", 50, 10000);
@@ -537,31 +544,33 @@ namespace Barbershop
 
         static void ShowRecords()
         {
-            if (count == 0)
-            {
-                Console.WriteLine("Записів поки немає!");
-                return;
-            }
+                if (count == 0)
+                {
+                    Console.WriteLine("Записів поки немає!");
+                    return;
+                }
 
-            Console.WriteLine($"{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Код",4}  {"Дата",-16} {"Хв",4} {"Ціна",8}  {"Виконано",-8}");
-            for (int i = 0; i < count; i++)
-            {
-                string mark = isDone[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{serviceCodes[i],4}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
-            }
-            Console.WriteLine($"\nЗаписів: {count}.");
+                // Поле для послуги тепер шириною 14 символів замість числового коду
+                Console.WriteLine($"{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Послуга",-14}  {"Дата",-16} {"Хв",4} {"Ціна",8}  {"Виконано",-8}");
+                for (int i = 0; i < count; i++)
+                {
+                    string mark = isDone[i] ? "так" : "ні";
+                    string serviceName = ServiceName(serviceCodes[i]); // перекладаємо код у назву!
+                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{serviceName,-14}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
+                }
+                Console.WriteLine($"\nЗаписів: {count}.");
 
-            double weeklyRevenue = CalculateWeeklyStats(dates, serviceDurations, prices, isDone, count, out int weeklyMinutes, out double avgCheck);
-            Console.WriteLine($"Завантаженість майстрів за тиждень: {weeklyMinutes} хв ({weeklyMinutes / 60.0:F1} год)");
-            Console.WriteLine($"Виторг за тиждень: {weeklyRevenue:F2} грн (середній чек: {avgCheck:F2} грн)");
-
+                double weeklyRevenue = CalculateWeeklyStats(dates, serviceDurations, prices, isDone, count, out int weeklyMinutes, out double avgCheck);
+                Console.WriteLine($"Завантаженість майстрів за тиждень: {weeklyMinutes} хв ({weeklyMinutes / 60.0:F1} год)");
+                Console.WriteLine($"Виторг за тиждень: {weeklyRevenue:F2} грн (середній чек: {avgCheck:F2} грн)");
         }
 
         static void SeedRecords()
         {
             string[] sClients = { "Андрій", "Максим", "Олег", "Дмитро", "Ігор" };
             string[] sMasters = { "Артем", "Денис", "Артем", "Влад", "Денис" };
-            int[] sCodes = { 1, 2, 1, 3, 2 };
+            int[] sCodes = { 1, 2, 1, 3, 2, 1 };
+            int[] sDaysAgo = { 0, 2, 5, 35, 65, 95 }; // 3 за цей тиждень і 3 за попередні місяці
             int[] sMins = { 45, 60, 40, 30, 55 };
             double[] sPrices = { 500, 750, 450, 400, 700 };
             bool[] sDone = { true, true, false, true, true };
@@ -942,6 +951,32 @@ namespace Barbershop
 
             catActive[index] = false; // просто вимикаю, масив не чіпаю
             Console.WriteLine($"Послугу «{catNames[index]}» вимкнено.");
+        }
+
+        // Перевіряє, чи є в довіднику хоча б одна активна послуга
+        static bool HasActiveServices()
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) return true;
+            }
+            return false;
+        }
+
+        // Показує тільки активні послуги і не випускає, поки не оберуть правильний активний код
+        static int ReadActiveServiceCode()
+        {
+            ShowServices(true); // true = показує ТІЛЬКИ активні послуги
+            while (true)
+            {
+                int id = ReadInt("Оберіть код послуги зі списку ", 1, 100);
+                int idx = ServiceIndex(id);
+                if (idx >= 0 && catActive[idx])
+                {
+                    return id; // послуга знайдена і не вимкнена
+                }
+                Console.WriteLine("Помилка: такої активної послуги немає (можливо, її вимкнено)!");
+            }
         }
     }
 } 
