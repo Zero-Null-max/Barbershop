@@ -17,6 +17,14 @@ namespace Barbershop
 
         static int count = 0;
         static int nextId = 1;
+
+
+        const int CatCapacity = 20;                          // максимум 20 послуг
+        static int[] catIds = new int[CatCapacity];          // унікальні коди послуг (1, 2, 3...)
+        static string[] catNames = new string[CatCapacity];  // назви послуг
+        static bool[] catActive = new bool[CatCapacity];     // true = активна, false = вимкнена
+        static int catCount = 0;                             // скільки послуг є зараз
+        static int nextCatId = 1;                            // наступний код для нової послуги
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -25,6 +33,7 @@ namespace Barbershop
             double[] durations = new double[100];
             int itemsCount = 0;
             bool running = true;
+            SeedServices(); // заповнюю стартові послуги при запуску
             while (running)
             {
                 Console.Clear(); // Очищає все перед новим рядком
@@ -170,6 +179,26 @@ namespace Barbershop
                             Pause();
                             break;
                         }
+
+                    case "18":
+                        {
+                            ShowServices(false); // false = показати всі (і активні, і вимкнені)
+                            Pause();
+                            break;
+                        }
+                    case "19":
+                        {
+                            AddService();
+                            Pause();
+                            break;
+                        }
+                    case "20":
+                        {
+                            DisableService();
+                            Pause();
+                            break;
+                        }
+
                     case "0":
                         {
                             Console.WriteLine("До побачення!");
@@ -206,6 +235,11 @@ namespace Barbershop
             Console.WriteLine("15. Змінити запис за номером (ID)");
             Console.WriteLine("16. Видалити запис за номером (зі зсувом)");
             Console.WriteLine("17. Зведені підсумки (Рівень Б)");
+
+            Console.WriteLine("18. Довідник послуг (перегляд усіх)");
+            Console.WriteLine("19. Додати послугу в довідник");
+            Console.WriteLine("20. Вимкнути послугу в довіднику");
+
 
 
 
@@ -797,6 +831,117 @@ namespace Barbershop
             Console.WriteLine($"Найдешевша послуга: №{minId} ({minPrice:F2} грн)");
             Console.WriteLine($"Найдорожча послуга: №{maxId} ({maxPrice:F2} грн)");
             Console.WriteLine($"Середня ціна послуги: {avgPrice:F2} грн");
+        }
+
+
+        // Стартові 3 послуги
+        static void SeedServices()
+        {
+            if (catCount > 0) return; // якщо вже заповнено — виходимо
+            string[] startNames = { "Стрижка", "Борода", "Комплекс" };
+            for (int i = 0; i < startNames.Length; i++)
+            {
+                catIds[catCount] = nextCatId;
+                catNames[catCount] = startNames[i];
+                catActive[catCount] = true;
+                catCount++;
+                nextCatId++;
+            }
+        }
+
+        // Шукає номер комірки послуги за її кодом (або -1, якщо не знайдено)
+        static int ServiceIndex(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id) return i;
+            }
+            return -1;
+        }
+
+        // Перекладає числовий код у назву (працює навіть для вимкнених послуг!)
+        static string ServiceName(int id)
+        {
+            int index = ServiceIndex(id);
+            if (index >= 0) return catNames[index];
+            return "(невідома)"; // страховка замість падіння програми
+        }
+
+        // Виводить список послуг (onlyActive = true покаже лише увімкнені)
+        static void ShowServices(bool onlyActive)
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник послуг порожній!");
+                return;
+            }
+
+            Console.WriteLine($"\n{"Код",-5}{"Назва послуги",-22}{"Статус",-10}");
+            int shown = 0;
+            for (int i = 0; i < catCount; i++)
+            {
+                if (onlyActive && !catActive[i]) continue; // пропускаю вимкнені, якщо треба лише активні
+                string status = catActive[i] ? "активна" : "вимкнена";
+                Console.WriteLine($"{catIds[i],-5}{catNames[i],-22}{status,-10}");
+                shown++;
+            }
+
+            if (shown == 0) Console.WriteLine("Немає активних послуг!");
+        }
+
+        // Додає нову послугу з перевіркою унікальності без урахування регістру
+        static void AddService()
+        {
+            if (catCount == CatCapacity)
+            {
+                Console.WriteLine("Довідник заповнений!");
+                return;
+            }
+
+            string name = ReadText("Назва нової послуги: ");
+
+            // Перевіряю, чи немає вже такої назви (Стрижка == стрижка)
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].ToLower() == name.ToLower())
+                {
+                    Console.WriteLine("Така послуга вже є в довіднику!");
+                    return;
+                }
+            }
+
+            catIds[catCount] = nextCatId;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            nextCatId++;
+
+            Console.WriteLine($"Додано послугу: {name} (код {nextCatId - 1}).");
+        }
+
+        // Вимикає послугу замість видалення (щоб старі записи не втратили назву)
+        static void DisableService()
+        {
+            ShowServices(false);
+            if (catCount == 0) return;
+
+            int id = ReadInt("Введіть код послуги для вимкнення ", 1, int.MaxValue);
+            int index = ServiceIndex(id);
+
+            if (index == -1)
+            {
+                Console.WriteLine("Послугу з таким кодом не знайдено!");
+                return;
+            }
+
+            if (!catActive[index])
+            {
+                Console.WriteLine("Ця послуга вже вимкнена!");
+                return;
+            }
+
+            catActive[index] = false; // просто вимикаю, масив не чіпаю
+            Console.WriteLine($"Послугу «{catNames[index]}» вимкнено.");
         }
     }
 } 
