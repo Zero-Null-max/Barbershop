@@ -198,6 +198,12 @@ namespace Barbershop
                             Pause();
                             break;
                         }
+                    case "21":
+                        {
+                            ShowPivotMenu();
+                            Pause();
+                            break;
+                        }
 
                     case "0":
                         {
@@ -239,6 +245,8 @@ namespace Barbershop
             Console.WriteLine("18. Довідник послуг (перегляд усіх)");
             Console.WriteLine("19. Додати послугу в довідник");
             Console.WriteLine("20. Вимкнути послугу в довіднику");
+            Console.WriteLine("21. Зведена таблиця: послуги по місяцях (Лаба 12, Рівень А+Б)");
+
 
 
 
@@ -977,6 +985,138 @@ namespace Barbershop
                 }
                 Console.WriteLine("Помилка: такої активної послуги немає (можливо, її вимкнено)!");
             }
+        }
+
+        // Метод розрахунку сітки: рахує АБО кількість, АБО суму залежно від параметра mode
+        // mode = 1 (кількість записів), mode = 2 (виторг у грн)
+        static double[,] BuildPivotGrid(int mode)
+        {
+            // Двовимірний масив: рядки = послуги (catCount), стовпці = 12 місяців (0..11)
+            double[,] grid = new double[catCount, 12];
+
+            for (int k = 0; k < count; k++)
+            {
+                int row = ServiceIndex(serviceCodes[k]); // номер рядка (позиція послуги в довіднику)
+                int col = dates[k].Month - 1;            // номер стовпця (місяць 1..12 -> індекс 0..11)
+
+                // Перевірка: чи послуга існує в довіднику (захист від невідомих кодів)
+                if (row >= 0 && col >= 0 && col < 12)
+                {
+                    if (mode == 1)
+                    {
+                        grid[row, col]++;              // Рівень А: збільшує кількість
+                    }
+                    else if (mode == 2)
+                    {
+                        grid[row, col] += prices[k];   // Рівень Б: накопичує суму грошей
+                    }
+                }
+            }
+
+            return grid; // повертає готову заповнену сітку без виведення на екран
+        }
+
+        // Виведення таблиці з підсумками по краях і обов'язковою перевіркою сум
+        static void PrintPivotTable(double[,] grid, int mode)
+        {
+            int rows = grid.GetLength(0); // кількість рядків (послуг)
+            int cols = grid.GetLength(1); // кількість стовпців (12 місяців)
+
+            string title = mode == 1 ? "КІЛЬКІСТЬ ЗАПИСІВ" : "ВИТОРГ (ГРН)";
+            Console.WriteLine($"\n=== ЗВЕДЕНА ТАБЛИЦЯ ПОСЛУГ ПО МІСЯЦЯХ ({title}) ===");
+
+            // Шапка таблиці (місяці 1..12 + стовпець підсумку)
+            Console.Write($"{"Послуга",-16}");
+            for (int m = 1; m <= cols; m++)
+            {
+                Console.Write($"{m,6}");
+            }
+            Console.WriteLine($"{"РАЗОМ",8}");
+
+            double[] colTotals = new double[cols]; // накопичувач для підсумків стовпців знизу
+            double rowGrandTotal = 0;               // сума всіх рядків
+
+            // ДВА ВКЛАДЕНІ ЦИКЛИ (Рядки -> Стовпці)
+            for (int i = 0; i < rows; i++)
+            {
+                double rowTotal = 0; // підсумок одного рядка (оголошено всередині зовнішнього циклу!)
+                Console.Write($"{catNames[i],-16}");
+
+                for (int j = 0; j < cols; j++)
+                {
+                    double val = grid[i, j];
+                    rowTotal += val;
+                    colTotals[j] += val;
+
+                    if (mode == 1)
+                        Console.Write($"{(int)val,6}"); // кількість виводиться цілим числом
+                    else
+                        Console.Write($"{val,6:0}");    // гроші округлено без копійок для компактності
+                }
+
+                // Вивожу суму рядка праворуч
+                if (mode == 1)
+                    Console.WriteLine($"{(int)rowTotal,8}");
+                else
+                    Console.WriteLine($"{rowTotal,8:0}");
+
+                rowGrandTotal += rowTotal;
+            }
+
+            // ПІДСУМОК ЗНИЗУ (суми стовпців)
+            Console.Write($"{"ПІДСУМОК",-16}");
+            double colGrandTotal = 0; // сума всіх стовпців
+            for (int j = 0; j < cols; j++)
+            {
+                colGrandTotal += colTotals[j];
+                if (mode == 1)
+                    Console.Write($"{(int)colTotals[j],6}");
+                else
+                    Console.Write($"{colTotals[j],6:0}");
+            }
+
+            // Загальний підсумок у кутку
+            if (mode == 1)
+                Console.WriteLine($"{(int)colGrandTotal,8}");
+            else
+                Console.WriteLine($"{colGrandTotal,8:0}");
+
+            // ПЕРЕВІРКА ДЛЯ ЗВІТУ (Рівень Б)
+            Console.WriteLine($"\n--- ПЕРЕВІРКА ПІДСУМКІВ ---");
+            Console.WriteLine($"Сума підсумків рядків:   {rowGrandTotal:F2}");
+            Console.WriteLine($"Сума підсумків стовпців: {colGrandTotal:F2}");
+            if (Math.Abs(rowGrandTotal - colGrandTotal) < 1e-5)
+            {
+                Console.WriteLine("Результат: СУМИ ЗБІГАЮТЬСЯ (таблиця розрахована правильно!)");
+            }
+            else
+            {
+                Console.WriteLine("УВАГА: Помилка обходу сітки!");
+            }
+        }
+
+        // Інтерактивне меню перемикача режимів
+        static void ShowPivotMenu()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник послуг порожній!");
+                return;
+            }
+
+            if (count == 0)
+            {
+                Console.WriteLine("Записів клієнтів поки немає! Заповніть тестовими через пункт 12.");
+                return;
+            }
+
+            Console.WriteLine("\nОберіть режим зведеної таблиці:");
+            Console.WriteLine("1. Кількість наданих послуг");
+            Console.WriteLine("2. Загальна сума виторгу (грн)");
+            int mode = ReadInt("Ваш вибір (1 або 2): ", 1, 2);
+
+            double[,] grid = BuildPivotGrid(mode); // рахує одним методом з параметром
+            PrintPivotTable(grid, mode);           // виводить таблицю
         }
     }
 } 
