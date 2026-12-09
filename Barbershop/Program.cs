@@ -236,7 +236,7 @@ namespace Barbershop
             Console.WriteLine("10. Показати всі записи (таблиця + підсумок)");
             Console.WriteLine("11. Додати новий запис клієнта");
             Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
-            Console.WriteLine("13. Пошук за іменем клієнта");
+            Console.WriteLine("13. Пошук записів (клієнт, майстер, послуга)");
             Console.WriteLine("14. Пошук за діапазоном цін");
             Console.WriteLine("15. Змінити запис за номером (ID)");
             Console.WriteLine("16. Видалити запис за номером (зі зсувом)");
@@ -564,9 +564,10 @@ namespace Barbershop
                 {
                     string mark = isDone[i] ? "так" : "ні";
                     string serviceName = ServiceName(serviceCodes[i]); // перекладаємо код у назву!
-                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{serviceName,-14}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
-                }
-                Console.WriteLine($"\nЗаписів: {count}.");
+                Console.WriteLine($"{ids[i],-4}{Fit(clients[i], 13)} {Fit(masters[i], 11)} {Fit(serviceName, 14)}  {dates[i]:dd.MM.yyyy HH:mm} {serviceDurations[i],4} {prices[i],8:F2}  {mark,-8}");
+
+            }
+            Console.WriteLine($"\nЗаписів: {count}.");
 
                 double weeklyRevenue = CalculateWeeklyStats(dates, serviceDurations, prices, isDone, count, out int weeklyMinutes, out double avgCheck);
                 Console.WriteLine($"Завантаженість майстрів за тиждень: {weeklyMinutes} хв ({weeklyMinutes / 60.0:F1} год)");
@@ -644,22 +645,52 @@ namespace Barbershop
             }
 
             Console.Write("Введіть частину імені клієнта для пошуку: ");
-            string query = (Console.ReadLine() ?? "").Trim().ToLower();
+            string query = Normalize(Console.ReadLine()); // нормалізуємо пробіли в запиті
+
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати (порожній запит).");
+                return;
+            }
+
+            Console.WriteLine("Режим: 1 — шукати будь-де в рядку, 2 — тільки з початку значення");
+            int mode = ReadInt("Оберіть режим ", 1, 2);
 
             int found = 0;
-            Console.WriteLine($"\n{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Ціна",8}  {"Дата",-16}");
+            Console.WriteLine($"\n{"№",-4}{"Клієнт",-14}{"Майстер",-12}{"Послуга",-14}{"Ціна",8}  {"Збіг у полі"}");
+
             for (int i = 0; i < count; i++)
             {
-                if (clients[i].ToLower().Contains(query))
+                string service = ServiceName(serviceCodes[i]); // беремо назву послуги за її кодом
+
+                // Якщо mode == 1 шукаємо через IndexOf (будь-де), якщо 2 — через StartsWith (з початку)
+                bool matchClient = mode == 1
+                    ? clients[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+                    : clients[i].StartsWith(query, StringComparison.OrdinalIgnoreCase);
+
+                bool matchMaster = mode == 1
+                    ? masters[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+                    : masters[i].StartsWith(query, StringComparison.OrdinalIgnoreCase);
+
+                bool matchService = mode == 1
+                    ? service.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+                    : service.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+
+                if (matchClient || matchMaster || matchService)
                 {
-                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{prices[i],8:F2}  {dates[i]:dd.MM.yyyy HH:mm}");
+                    string where = ""; // збираємо назви полів, де знайшовся збіг
+                    if (matchClient) where += "Клієнт";
+                    if (matchMaster) where += (where.Length > 0 ? ", " : "") + "Майстер";
+                    if (matchService) where += (where.Length > 0 ? ", " : "") + "Послуга";
+
+                    Console.WriteLine($"{ids[i],-4}{Fit(clients[i], 13)} {Fit(masters[i], 11)} {Fit(service, 13)} {prices[i],8:F2}  [{where}]");
                     found++;
                 }
             }
 
             if (found == 0)
             {
-                Console.WriteLine("Нічого не знайдено за вашим запитом.");
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
             }
             else
             {
@@ -690,7 +721,7 @@ namespace Barbershop
             {
                 if (prices[i] >= minPrice && prices[i] <= maxPrice)
                 {
-                    Console.WriteLine($"{ids[i],-4}{clients[i],-14}{masters[i],-12}{prices[i],8:F2}  {dates[i]:dd.MM.yyyy HH:mm}");
+                    Console.WriteLine($"{ids[i],-4}{Fit(clients[i], 13)} {Fit(masters[i], 11)} {prices[i],8:F2}  {dates[i]:dd.MM.yyyy HH:mm}");
                     found++;
                 }
             }
@@ -919,7 +950,7 @@ namespace Barbershop
             {
                 if (onlyActive && !catActive[i]) continue; // пропускаю вимкнені, якщо треба лише активні
                 string status = catActive[i] ? "активна" : "вимкнена";
-                Console.WriteLine($"{catIds[i],-5}{catNames[i],-22}{status,-10}");
+                Console.WriteLine($"{catIds[i],-5}{Fit(catNames[i], 21)} {status,-10}");
                 shown++;
             }
 
@@ -1060,7 +1091,7 @@ namespace Barbershop
             for (int i = 0; i < rows; i++)
             {
                 double rowTotal = 0; // підсумок одного рядка (оголошено всередині зовнішнього циклу!)
-                Console.Write($"{catNames[i],-16}");
+                Console.Write($"{Fit(catNames[i], 15)} ");
 
                 for (int j = 0; j < cols; j++)
                 {
