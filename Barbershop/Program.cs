@@ -527,8 +527,8 @@ namespace Barbershop
             }
 
 
-            string client = ReadText("Клієнт: ");
-            string master = ReadText("Майстер: ");
+            string client = ReadName("Клієнт: ", 2, 55);
+            string master = ReadName("Майстер: ", 2, 55);
             int code = ReadActiveServiceCode(); // вибирає з активного списку замість вводу наосліп
             DateTime date = ReadDate("Дата й час (дд.мм.рррр гг:хх): ");
             int mins = ReadInt("Тривалість у хвилинах ", 10, 240);
@@ -726,15 +726,35 @@ namespace Barbershop
 
             Console.WriteLine($"\nРедагування запису №{id} (натисніть Enter, щоб залишити без змін):");
 
-            // Клієнт
-            Console.Write($"Клієнт [{clients[index]}]: ");
-            string newClient = (Console.ReadLine() ?? "").Trim();
-            if (newClient.Length > 0) clients[index] = newClient;
+            while (true)
+            {
+                Console.Write($"Клієнт [{clients[index]}]: ");
+                string rawClient = Console.ReadLine() ?? "";
+                if (rawClient.Trim().Length == 0) break; // Enter = лишити старе
+                string normClient = Normalize(rawClient);
+                if (normClient.Length >= 2 && normClient.Length <= 55 && LooksLikeName(normClient))
+                {
+                    clients[index] = normClient;
+                    break;
+                }
+                Console.WriteLine("Помилка: лише літери, пробіли, дефіс і апостроф (2–55 символів)!");
+            }
 
             // Майстер
-            Console.Write($"Майстер [{masters[index]}]: ");
-            string newMaster = (Console.ReadLine() ?? "").Trim();
-            if (newMaster.Length > 0) masters[index] = newMaster;
+            while (true)
+            {
+                Console.Write($"Майстер [{masters[index]}]: ");
+                string rawMaster = Console.ReadLine() ?? "";
+                if (rawMaster.Trim().Length == 0) break; // Enter = лишити старе
+                string normMaster = Normalize(rawMaster);
+                if (normMaster.Length >= 2 && normMaster.Length <= 55 && LooksLikeName(normMaster))
+                {
+                    masters[index] = normMaster;
+                    break;
+                }
+                Console.WriteLine("Помилка: лише літери, пробіли, дефіс і апостроф (2–55 символів)!");
+            }
+
 
             // Ціна
             Console.Write($"Ціна [{prices[index]:F2}]: ");
@@ -915,7 +935,7 @@ namespace Barbershop
                 return;
             }
 
-            string name = ReadText("Назва нової послуги: ");
+            string name = ReadName("Назва нової послуги: ", 2, 55);
 
             // Перевіряю, чи немає вже такої назви (Стрижка == стрижка)
             for (int i = 0; i < catCount; i++)
@@ -1117,6 +1137,73 @@ namespace Barbershop
 
             double[,] grid = BuildPivotGrid(mode); // рахує одним методом з параметром
             PrintPivotTable(grid, mode);           // виводить таблицю
+        }
+
+
+
+        // Нормалізація рядка: прибирає пробіли по краях і стискає подвійні всередині
+        static string Normalize(string input)
+        {
+            if (input == null) return ""; // захист від порожнього вводу
+            string result = input.Trim(); // обрізаємо пробіли спереду і ззаду
+            while (result.Contains("  ")) // поки є хоча б один подвійний пробіл
+            {
+                result = result.Replace("  ", " "); // замінюємо 2 пробіли на 1
+            }
+            return result;
+        }
+
+        // Перевірка тексту за змістом (тільки літери, пробіли, дефіс, апостроф)
+        static bool LooksLikeName(string value)
+        {
+            int letters = 0; // лічильник справжніх літер
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letters++; // рахує тільки літери
+                }
+                else if (c != ' ' && c != '-' && c != '\'') // дозволяє пробіл, дефіс, апостроф
+                {
+                    return false; // цифри й спецсимволи заборонені
+                }
+            }
+            return letters >= 2; // мінімум 2 справжні літери
+        }
+
+        // Зчитування і перевірка імені / назви послуги з нормалізацією
+        static string ReadName(string prompt, int minLength, int maxLength)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine()); // нормалізує ввід
+                if (value.Length < minLength)
+                {
+                    Console.WriteLine($"Помилка: потрібно щонайменше {minLength} символи!");
+                    continue;
+                }
+                if (value.Length > maxLength)
+                {
+                    Console.WriteLine($"Помилка: не більше {maxLength} символів!");
+                    continue;
+                }
+                if (!LooksLikeName(value))
+                {
+                    Console.WriteLine("Помилка: дозволені лише літери, пробіли, дефіс і апостроф!");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        // Обрізання довгих рядків для рівної таблиці
+        static string Fit(string value, int width)
+        {
+            if (value == null) value = "";
+            if (value.Length <= width) return value.PadRight(width); // доповнює пробілами
+            return value.Substring(0, width - 1) + "…"; // обрізає + один символ трикрапки
         }
     }
 } 
