@@ -644,7 +644,7 @@ namespace Barbershop
                 return;
             }
 
-            Console.Write("Введіть частину імені клієнта для пошуку: ");
+            Console.Write("Введіть пошуковий запит (клієнт, майстер або послуга): ");
             string query = Normalize(Console.ReadLine()); // нормалізуємо пробіли в запиті
 
             if (query.Length == 0)
@@ -971,7 +971,7 @@ namespace Barbershop
             // Перевіряю, чи немає вже такої назви (Стрижка == стрижка)
             for (int i = 0; i < catCount; i++)
             {
-                if (catNames[i].ToLower() == name.ToLower())
+                if (string.Equals(catNames[i], name, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("Така послуга вже є в довіднику!");
                     return;
