@@ -42,231 +42,210 @@ namespace Barbershop
 
         static void Main(string[] args)
         {
-            Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.InputEncoding = System.Text.Encoding.Unicode;
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.Unicode;
+
+            SeedAdmin();    // створюємо першого адміна (admin / admin123)
+            SeedServices(); // заповнюємо початковий довідник послуг
 
             double[] durations = new double[100];
             int itemsCount = 0;
-            bool running = true;
-            SeedServices(); // заповнюю стартові послуги при запуску
-            while (running)
-            {
-                Console.Clear(); // Очищає все перед новим рядком
-                ShowMenu();
-                string choice = Console.ReadLine();
 
-                switch (choice)
+            bool appRunning = true;
+
+            while (appRunning)
+            {
+                // 1. ЕКРАН АВТОРИЗАЦІЇ (до входу меню недоступне!)
+                currentUserIndex = -1;
+                while (currentUserIndex == -1)
                 {
-                    case "1":
-                        {
-                            ShowAbout();
-                            Pause();
-                            break;
-                        }
-                    case "2":
-                        {
+                    Console.Clear();
+                    Console.WriteLine("========================================");
+                    Console.WriteLine("    СИСТЕМА УПРАВЛІННЯ БАРБЕРШОПОМ      ");
+                    Console.WriteLine("========================================");
+                    Console.WriteLine("1. Увійти в систему");
+                    Console.WriteLine("2. Зареєструватися (новий користувач)");
+                    Console.WriteLine("0. Завершити роботу програми");
+                    Console.Write("\nОберіть дію: ");
+
+                    string authChoice = Console.ReadLine() ?? "";
+                    if (authChoice == "1")
+                    {
+                        currentUserIndex = Login();
+                        Pause();
+                    }
+                    else if (authChoice == "2")
+                    {
+                        Register();
+                        Pause();
+                    }
+                    else if (authChoice == "0")
+                    {
+                        Console.WriteLine("Завершення роботи. До побачення!");
+                        return;
+                    }
+                }
+
+                // 2. ГОЛОВНЕ РОБОЧЕ МЕНЮ (після успішного входу)
+                bool sessionRunning = true;
+                while (sessionRunning)
+                {
+                    Console.Clear();
+                    ShowMenu();
+                    string choice = Console.ReadLine() ?? "";
+
+                    switch (choice)
+                    {
+                        case "1": ShowAbout(); Pause(); break;
+                        case "2":
                             double startTime = ReadDouble("Введіть початковий час (год): ", 0.25, 0.5);
                             double endTime = ReadDouble("Введіть кінцевий час (год): ", 1, 4);
                             double step = ReadDouble("Введіть крок (год): ", 0.1, 1);
                             ShowCostTable(startTime, endTime, step);
                             Pause();
                             break;
-                        }
-                    case "3":
-                        {
-                            ShowWorkload();
+                        case "3":
+                            if (CheckAdmin()) ShowWorkload();
                             Pause();
                             break;
-                        }
-                    case "4":
-                        {
-                            double newValue = ReadDouble("Введіть тривалість стрижки (год): ", 0.25, 4);
-                            AddValue(durations, ref itemsCount, newValue);
-                            Console.WriteLine($"{itemsCount}");
-                            Pause();
-                            break;
-                        }
-                    case "5":
-                        {
-                            ShowDurations(durations, itemsCount);
-                            Pause();
-                            break;
-                        }
-                    case "6":
-                        {
-                            if(FindMaxDurations(durations, itemsCount, out double maxTime, out int maxNumber))
+                        case "4":
+                            if (CheckAdmin())
                             {
+                                double newValue = ReadDouble("Введіть тривалість стрижки (год): ", 0.25, 4);
+                                AddValue(durations, ref itemsCount, newValue);
+                                Console.WriteLine($"Записів тривалостей: {itemsCount}");
+                            }
+                            Pause();
+                            break;
+                        case "5": ShowDurations(durations, itemsCount); Pause(); break;
+                        case "6":
+                            if (FindMaxDurations(durations, itemsCount, out double maxTime, out int maxNumber))
                                 Console.WriteLine($"Найдовша стрижка: №{maxNumber} - {maxTime:F2} год");
-                            }
                             else
-                            {
                                 Console.WriteLine("Записів поки немає!");
-                            }
                             Pause();
                             break;
-                        }
-                    case "7":
-                        {
-                            int singlePrice = 500; 
-                            int[] pricesList = { 500, 700 }; 
-
-                            Console.WriteLine($"int ДО методу: {singlePrice}"); 
-                            TryChangeInt(singlePrice); 
-                            Console.WriteLine($"int ПІСЛЯ методу: {singlePrice}"); 
-
-                            Console.WriteLine($"\nМасив[0] ДО методу: {pricesList[0]}"); 
-                            ChangeArrayElement(pricesList); 
-                            Console.WriteLine($"Масив[0] ПІСЛЯ методу: {pricesList[0]}"); 
-                            Pause();
-                            break;
-                        }
-                    case "8":
-                        {
-                            ShowDurations(durations, itemsCount); 
-                            int number = ReadInt("Введіть номер запису для видалення ", 0, 100); 
-                            RemoveAt(durations, ref itemsCount, number - 1); 
-                            Pause(); 
-                            break;
-                        }
-                    case "9":
-                        {
-                            if (itemsCount == 0) 
+                        case "7":
+                            if (CheckAdmin())
                             {
-                                Console.WriteLine("Записів поки немає!"); 
+                                int singlePrice = 500;
+                                int[] pricesList = { 500, 700 };
+                                Console.WriteLine($"int ДО методу: {singlePrice}");
+                                TryChangeInt(singlePrice);
+                                Console.WriteLine($"int ПІСЛЯ методу: {singlePrice}");
+                                Console.WriteLine($"\nМасив[0] ДО методу: {pricesList[0]}");
+                                ChangeArrayElement(pricesList);
+                                Console.WriteLine($"Масив[0] ПІСЛЯ методу: {pricesList[0]}");
                             }
+                            Pause();
+                            break;
+                        case "8":
+                            if (CheckAdmin())
+                            {
+                                ShowDurations(durations, itemsCount);
+                                int number = ReadInt("Введіть номер запису для видалення ", 0, 100);
+                                RemoveAt(durations, ref itemsCount, number - 1);
+                            }
+                            Pause();
+                            break;
+                        case "9":
+                            if (itemsCount == 0)
+                                Console.WriteLine("Записів поки немає!");
                             else
                             {
-                                Statistics(durations, itemsCount, out double sum, out double average); 
-                                FindMaxDurations(durations, itemsCount, out double maxTime, out int maxNumber); 
-                                Console.WriteLine($"Усього записів: {itemsCount}"); 
-                                Console.WriteLine($"Загальний час: {sum:F2} год"); 
-                                Console.WriteLine($"Середній час: {average:F2} год"); 
-                                Console.WriteLine($"Найдовша стрижка: №{maxNumber} ({maxTime:F2} год)"); 
+                                Statistics(durations, itemsCount, out double sum, out double average);
+                                FindMaxDurations(durations, itemsCount, out double maxT, out int maxNum);
+                                Console.WriteLine($"Усього записів: {itemsCount}");
+                                Console.WriteLine($"Загальний час: {sum:F2} год");
+                                Console.WriteLine($"Середній час: {average:F2} год");
+                                Console.WriteLine($"Найдовша стрижка: №{maxNum} ({maxT:F2} год)");
                             }
-                            Pause(); 
-                            break;
-                        }
-                    case "10":
-                        {
-                            ShowRecords();
                             Pause();
                             break;
-                        }
-                    case "11":
-                        {
-                            AddRecord();
+                        case "10": ShowRecords(); Pause(); break;
+                        case "11":
+                            if (CheckAdmin()) AddRecord();
                             Pause();
                             break;
-                        }
-                    case "12":
-                        {
-                            SeedRecords();
+                        case "12":
+                            if (CheckAdmin()) SeedRecords();
                             Pause();
                             break;
-                        }
-                    case "13":
-                        {
-                            SearchByClient();
+                        case "13": SearchByClient(); Pause(); break;
+                        case "14": SearchByPriceRange(); Pause(); break;
+                        case "15":
+                            if (CheckAdmin()) EditRecordById();
                             Pause();
                             break;
-                        }
-                    case "14":
-                        {
-                            SearchByPriceRange();
+                        case "16":
+                            if (CheckAdmin()) DeleteRecordById();
                             Pause();
                             break;
-                        }
-                    case "15":
-                        {
-                            EditRecordById();
+                        case "17": ShowSummary(); Pause(); break;
+                        case "18": ShowServices(false); Pause(); break;
+                        case "19":
+                            if (CheckAdmin()) AddService();
                             Pause();
                             break;
-                        }
-                    case "16":
-                        {
-                            DeleteRecordById();
+                        case "20":
+                            if (CheckAdmin()) DisableService();
                             Pause();
                             break;
-                        }
-                    case "17":
-                        {
-                            ShowSummary();
+                        case "21": ShowPivotMenu(); Pause(); break;
+                        case "22": CharCodeExperiment(); Pause(); break;
+                        case "23": ChangePassword(currentUserIndex); Pause(); break;
+                        case "0":
+                            Console.WriteLine("\nВихід із сесії користувача...");
+                            sessionRunning = false; // повертає на екран логіна
+                            break;
+                        default:
+                            Console.WriteLine("Такої опції не існує!");
                             Pause();
                             break;
-                        }
-
-                    case "18":
-                        {
-                            ShowServices(false); // false = показати всі (і активні, і вимкнені)
-                            Pause();
-                            break;
-                        }
-                    case "19":
-                        {
-                            AddService();
-                            Pause();
-                            break;
-                        }
-                    case "20":
-                        {
-                            DisableService();
-                            Pause();
-                            break;
-                        }
-                    case "21":
-                        {
-                            ShowPivotMenu();
-                            Pause();
-                            break;
-                        }
-
-                    case "0":
-                        {
-                            Console.WriteLine("До побачення!");
-                            running = false;
-                            break;
-                        }
-                    default:
-                        {
-                            Console.Write("Такої опції не існує.Введіть ще раз: ");
-                            Pause();
-                            break;
-                        }
+                    }
                 }
             }
         }
 
+
         static void ShowMenu()
         {
-            Console.WriteLine("=== БАРБЕРШОП ===");
-            Console.WriteLine("1. Довідка (про програму) ");
+            string role = roles[currentUserIndex];
+            string user = fullNames[currentUserIndex];
+
+            Console.WriteLine($"=== БАРБЕРШОП | Користувач: {user} [{role}] ===");
+            Console.WriteLine("--- ДОСТУПНІ ОПЦІЇ ---");
+            Console.WriteLine("1. Довідка про програму");
             Console.WriteLine("2. Розрахунок вартості послуги від часу");
-            Console.WriteLine("3. Зведена таблиця завантаженості");
-            Console.WriteLine("4. Додати тривалість");
             Console.WriteLine("5. Показати список тривалостей");
             Console.WriteLine("6. Найдовша стрижка");
-            Console.WriteLine("7. Дослід: int проти масиву");
-            Console.WriteLine("8. Видалити тривалість за номером"); 
-            Console.WriteLine("9. Показати статистику");
-            Console.WriteLine("10. Показати всі записи (таблиця + підсумок)");
-            Console.WriteLine("11. Додати новий запис клієнта");
-            Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
+            Console.WriteLine("9. Показати статистику тривалостей");
+            Console.WriteLine("10. Показати всі записи клієнтів (таблиця)");
             Console.WriteLine("13. Пошук записів (клієнт, майстер, послуга)");
             Console.WriteLine("14. Пошук за діапазоном цін");
-            Console.WriteLine("15. Змінити запис за номером (ID)");
-            Console.WriteLine("16. Видалити запис за номером (зі зсувом)");
-            Console.WriteLine("17. Зведені підсумки (Рівень Б)");
+            Console.WriteLine("17. Зведені підсумки вартості (Рівень Б)");
+            Console.WriteLine("18. Довідник послуг (перегляд)");
+            Console.WriteLine("21. Зведена таблиця послуг по місяцях (Лаба 12)");
+            Console.WriteLine("22. Дослід кодувань та байтів UTF-8 (Лаба 14)");
+            Console.WriteLine("23. Змінити власний пароль");
 
-            Console.WriteLine("18. Довідник послуг (перегляд усіх)");
-            Console.WriteLine("19. Додати послугу в довідник");
-            Console.WriteLine("20. Вимкнути послугу в довіднику");
-            Console.WriteLine("21. Зведена таблиця: послуги по місяцях (Лаба 12, Рівень А+Б)");
+            // Опції ТІЛЬКИ для адміністратора
+            if (role == "адміністратор")
+            {
+                Console.WriteLine("\n--- ПАНЕЛЬ АДМІНІСТРАТОРА ---");
+                Console.WriteLine("3. Зведена таблиця завантаженості майстрів");
+                Console.WriteLine("4. Додати тривалість");
+                Console.WriteLine("7. Дослід: int проти масиву");
+                Console.WriteLine("8. Видалити тривалість за номером");
+                Console.WriteLine("11. Додати новий запис клієнта");
+                Console.WriteLine("12. Заповнити тестовими записами (5 шт)");
+                Console.WriteLine("15. Змінити запис клієнта за ID");
+                Console.WriteLine("16. Видалити запис клієнта за ID (зі зсувом)");
+                Console.WriteLine("19. Додати послугу в довідник");
+                Console.WriteLine("20. Вимкнути послугу в довіднику");
+            }
 
-
-
-
-
-            Console.WriteLine("0. Вихід ");
+            Console.WriteLine("\n0. Вийти з облікового запису (Logout)");
             Console.Write("Оберіть опцію: ");
         }
 
@@ -1439,6 +1418,17 @@ namespace Barbershop
             // Оновлюємо хеш
             hashes[userIndex] = PasswordHash(newPass);
             Console.WriteLine("Пароль успішно змінено!");
+        }
+
+        // Перевірка прав адміністратора прямо на рівні коду (вимога Рівня Б)
+        static bool CheckAdmin()
+        {
+            if (currentUserIndex >= 0 && roles[currentUserIndex] == "адміністратор")
+            {
+                return true;
+            }
+            Console.WriteLine("\n[ВІДМОВА У ДОСТУПІ]: ця дія дозволена виключно адміністраторам!");
+            return false;
         }
     }
 } 
