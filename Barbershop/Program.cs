@@ -1305,7 +1305,7 @@ namespace Barbershop
             userCount++;
         }
 
-        // Рівень А, Завдання 1: Дослід із кодами та байтами в UTF-8
+        // Дослід із кодами та байтами в UTF-8
         static void CharCodeExperiment()
         {
             Console.Write("\nВведіть рядок для дослідження кодів (латиниця, кирилиця, емодзі): ");
@@ -1325,6 +1325,120 @@ namespace Barbershop
             Console.WriteLine(new string('-', 40));
             Console.WriteLine($"Загалом символів (Length):          {input.Length}");
             Console.WriteLine($"Загалом байтів (UTF8.GetByteCount): {Encoding.UTF8.GetByteCount(input)}");
+        }
+
+        // Реєстрація нового користувача (роль ЗАВЖДИ "користувач")
+        static bool Register()
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Сховище користувачів заповнене!");
+                return false;
+            }
+
+            string login = ReadText("Придумайте логін (3–20 символів): ");
+            login = login.Trim();
+
+            if (login.Length < 3 || login.Length > 20)
+            {
+                Console.WriteLine("Помилка: логін має бути від 3 до 20 символів!");
+                return false;
+            }
+
+            // Перевірка унікальності логіна БЕЗ урахування регістру (koval == Koval)
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("Помилка: такий логін уже зайнятий!");
+                    return false;
+                }
+            }
+
+            string password = ReadPassword("Придумайте пароль (мін. 4 символи): ");
+            if (password.Length < 4)
+            {
+                Console.WriteLine("Помилка: пароль занадто короткий (мінімум 4 символи)!");
+                return false;
+            }
+
+            string confirm = ReadPassword("Повторіть пароль: ");
+            if (password != confirm)
+            {
+                Console.WriteLine("Помилка: паролі не збігаються!");
+                return false;
+            }
+
+            string fullName = ReadName("Прізвище та ім'я: ", 2, 40);
+
+            // Зберігаємо новий обліковий запис
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = login;
+            hashes[userCount] = PasswordHash(password); // зберігаємо виключно відбиток
+            fullNames[userCount] = fullName;
+            roles[userCount] = "користувач";           // звичайний користувач за замовчуванням
+            userActive[userCount] = true;
+            userCount++;
+
+            Console.WriteLine($"\nКористувача «{login}» успішно створено! Тепер увійдіть.");
+            return true;
+        }
+
+        // Авторизація: повертає індекс користувача або -1, якщо вхід невдалий
+        static int Login()
+        {
+            Console.WriteLine("\n=== АВТОРИЗАЦІЯ В СИСТЕМІ ===");
+            string login = ReadText("Логін: ");
+            string password = ReadPassword("Пароль: ");
+            int hash = PasswordHash(password);
+
+            for (int i = 0; i < userCount; i++)
+            {
+                // Звіряємо логін без урахування регістру та числовий хеш
+                if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase)
+                    && hashes[i] == hash
+                    && userActive[i])
+                {
+                    Console.WriteLine($"\nВхід успішний! Вітаємо, {fullNames[i]} (Роль: {roles[i]}).");
+                    return i;
+                }
+            }
+
+            // ОДНЕ однакове повідомлення на помилку логіна або пароля (вимога безпеки методички)
+            Console.WriteLine("Помилка: неправильний логін або пароль.");
+            return -1;
+        }
+
+        // Рівень Б: Зміна власного пароля
+        static void ChangePassword(int userIndex)
+        {
+            Console.WriteLine($"\n=== ЗМІНА ПАРОЛЯ ДЛЯ: {logins[userIndex]} ===");
+            string currentPass = ReadPassword("Введіть поточний пароль: ");
+
+            // Перевіряємо, чи знає користувач старий пароль
+            if (PasswordHash(currentPass) != hashes[userIndex])
+            {
+                Console.WriteLine("Помилка: невірний поточний пароль!");
+                return;
+            }
+
+            string newPass = ReadPassword("Введіть новий пароль (мін. 4 символи): ");
+            if (newPass.Length < 4)
+            {
+                Console.WriteLine("Помилка: новий пароль занадто короткий!");
+                return;
+            }
+
+            string confirmPass = ReadPassword("Повторіть новий пароль: ");
+            if (newPass != confirmPass)
+            {
+                Console.WriteLine("Помилка: паролі не збігаються!");
+                return;
+            }
+
+            // Оновлюємо хеш
+            hashes[userIndex] = PasswordHash(newPass);
+            Console.WriteLine("Пароль успішно змінено!");
         }
     }
 } 
