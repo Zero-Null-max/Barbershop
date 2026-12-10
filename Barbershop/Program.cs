@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Timers;
+using System.Text; // обов'язково для роботи з байтами Encoding.UTF8
 
 namespace Barbershop
 {
@@ -25,6 +26,20 @@ namespace Barbershop
         static bool[] catActive = new bool[CatCapacity];     // true = активна, false = вимкнена
         static int catCount = 0;                             // скільки послуг є зараз
         static int nextCatId = 1;                            // наступний код для нової послуги
+
+
+        // ЛАБОРАТОРНА 14: СУТНІСТЬ КОРИСТУВАЧІ
+        const int UserCapacity = 20;
+        static int[] userIds = new int[UserCapacity];
+        static string[] logins = new string[UserCapacity];
+        static int[] hashes = new int[UserCapacity];          // зберігає ТІЛЬКИ числовий відбиток (хеш)
+        static string[] fullNames = new string[UserCapacity];
+        static string[] roles = new string[UserCapacity];      // "адміністратор" або "користувач"
+        static bool[] userActive = new bool[UserCapacity];
+        static int userCount = 0;
+        static int nextUserId = 1;
+        static int currentUserIndex = -1;                     // індекс користувача, який зараз увійшов (-1 = ніхто)
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -1235,6 +1250,81 @@ namespace Barbershop
             if (value == null) value = "";
             if (value.Length <= width) return value.PadRight(width); // доповнює пробілами
             return value.Substring(0, width - 1) + "…"; // обрізає + один символ трикрапки
+        }
+
+
+
+        // Обчислення відбитка пароля (хешу) за навчальним алгоритмом методички
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i]; // множимо на непарне просте 31, щоб уникнути анаграм
+            }
+            return hash;
+        }
+
+        // Введення пароля з приховуванням символів зірочками '*'
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true); // true = не друкувати символ у консоль
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b"); // стираємо зірочку на екрані
+                    }
+                    continue;
+                }
+                password += key.KeyChar;
+                Console.Write("*");
+            }
+        }
+
+        // Автоматичне створення першого адміністратора при порожній базі
+        static void SeedAdmin()
+        {
+            if (userCount > 0) return;
+            userIds[userCount] = nextUserId++;
+            logins[userCount] = "admin";
+            hashes[userCount] = PasswordHash("admin123");
+            fullNames[userCount] = "Головний Адміністратор";
+            roles[userCount] = "адміністратор";
+            userActive[userCount] = true;
+            userCount++;
+        }
+
+        // Рівень А, Завдання 1: Дослід із кодами та байтами в UTF-8
+        static void CharCodeExperiment()
+        {
+            Console.Write("\nВведіть рядок для дослідження кодів (латиниця, кирилиця, емодзі): ");
+            string input = Console.ReadLine() ?? "";
+
+            Console.WriteLine($"\n{"Символ",-10}{"Код Unicode",-15}{"Байтів у UTF-8",-15}");
+            Console.WriteLine(new string('-', 40));
+
+            for (int i = 0; i < input.Length; i++)
+            {
+                char c = input[i];
+                int code = (int)c;
+                int bytes = Encoding.UTF8.GetByteCount(new char[] { c });
+                Console.WriteLine($"{c,-10}{code,-15}{bytes,-15}");
+            }
+
+            Console.WriteLine(new string('-', 40));
+            Console.WriteLine($"Загалом символів (Length):          {input.Length}");
+            Console.WriteLine($"Загалом байтів (UTF8.GetByteCount): {Encoding.UTF8.GetByteCount(input)}");
         }
     }
 } 
