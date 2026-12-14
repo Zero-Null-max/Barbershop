@@ -49,8 +49,11 @@ namespace Barbershop
             Console.OutputEncoding = Encoding.UTF8;
             Console.InputEncoding = Encoding.Unicode;
 
-            SeedAdmin();    // створюємо першого адміна (admin / admin123)
-            SeedServices(); // заповнюємо початковий довідник послуг
+            LoadAll();      // виводить шляхи і піднімає дані з файлів
+            SeedAdmin();    // створить admin тільки якщо файл users.txt був відсутній
+            SeedServices(); // створить 3 послуги тільки якщо файл services.txt був відсутній
+            Console.WriteLine("\nНатисніть будь-яку клавішу для переходу до авторизації...");
+            Pause();
 
             double[] durations = new double[100];
             int itemsCount = 0;
@@ -85,6 +88,7 @@ namespace Barbershop
                     }
                     else if (authChoice == "0")
                     {
+                        AskSaveBeforeExit(); // питає про збереження при виході з програми
                         Console.WriteLine("Завершення роботи. До побачення!");
                         return;
                     }
@@ -198,6 +202,15 @@ namespace Barbershop
                         case "21": ShowPivotMenu(); Pause(); break;
                         case "22": CharCodeExperiment(); Pause(); break;
                         case "23": ChangePassword(currentUserIndex); Pause(); break;
+                        case "24":
+                            if (CheckAdmin()) SaveAll();
+                            Pause();
+                            break;
+                        case "25":
+                            if (CheckAdmin()) LoadAll();
+                            Pause();
+                            break;
+
                         case "0":
                             Console.WriteLine("\nВихід із сесії користувача...");
                             sessionRunning = false; // повертає на екран логіна
@@ -247,6 +260,9 @@ namespace Barbershop
                 Console.WriteLine("16. Видалити запис клієнта за ID (зі зсувом)");
                 Console.WriteLine("19. Додати послугу в довідник");
                 Console.WriteLine("20. Вимкнути послугу в довіднику");
+                Console.WriteLine("24. Зберегти всі дані у файли (Лаба 15)");
+                Console.WriteLine("25. Завантажити всі дані з файлів (Лаба 15)");
+
             }
 
             Console.WriteLine("\n0. Вийти з облікового запису (Logout)");
@@ -544,6 +560,7 @@ namespace Barbershop
 
             count++;
             nextId++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Додано запис №{ids[count - 1]}.");
         }
@@ -598,6 +615,7 @@ namespace Barbershop
                 nextId++;
                 added++;
             }
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
@@ -798,6 +816,7 @@ namespace Barbershop
             if (newDoneStr == "1" || newDoneStr.ToLower() == "так") isDone[index] = true;
             else if (newDoneStr == "0" || newDoneStr.ToLower() == "ні") isDone[index] = false;
 
+            hasUnsavedChanges = true;
             Console.WriteLine("Запис успішно оновлено!");
         }
 
@@ -839,7 +858,8 @@ namespace Barbershop
                 isDone[i] = isDone[i + 1];
             }
 
-            count--; 
+            count--;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Запис №{id} успішно видалено зі зсувом! Залишилося: {count}.");
         }
 
@@ -981,6 +1001,7 @@ namespace Barbershop
             catActive[catCount] = true;
             catCount++;
             nextCatId++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Додано послугу: {name} (код {nextCatId - 1}).");
         }
@@ -1007,6 +1028,7 @@ namespace Barbershop
             }
 
             catActive[index] = false; // просто вимикаю, масив не чіпаю
+            hasUnsavedChanges = true;
             Console.WriteLine($"Послугу «{catNames[index]}» вимкнено.");
         }
 
@@ -1362,6 +1384,7 @@ namespace Barbershop
             roles[userCount] = "користувач";           // звичайний користувач за замовчуванням
             userActive[userCount] = true;
             userCount++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"\nКористувача «{login}» успішно створено! Тепер увійдіть.");
             return true;
@@ -1421,6 +1444,7 @@ namespace Barbershop
 
             // Оновлюємо хеш
             hashes[userIndex] = PasswordHash(newPass);
+            hasUnsavedChanges = true;
             Console.WriteLine("Пароль успішно змінено!");
         }
 
@@ -1643,6 +1667,46 @@ namespace Barbershop
             }
 
             nextId = maxId + 1; // гарантує, що нові ID не повторять завантажені
+        }
+
+        // Збереження всіх 3 сутностей одним викликом (Рівень Б)
+        static void SaveAll()
+        {
+            SaveServices();
+            SaveUsers();
+            SaveRecords();
+            hasUnsavedChanges = false; // скидаємо прапорець після збереження
+            Console.WriteLine($"Усі дані збережено (послуг: {catCount}, користувачів: {userCount}, записів: {count}).");
+        }
+
+        // Завантаження всіх 3 сутностей у строго правильному порядку + вивід шляхів (Рівень А + Б)
+        static void LoadAll()
+        {
+            Console.WriteLine("=== ПЕРЕВІРКА ФАЙЛІВ ДАНИХ ===");
+            Console.WriteLine($"Послуги:     {PathTo("services.txt")}");
+            Console.WriteLine($"Користувачі: {PathTo("users.txt")}");
+            Console.WriteLine($"Записи:      {PathTo("records.txt")}\n");
+
+            // Порядок важливий: спочатку довідник послуг і користувачі, потім записи!
+            LoadServices();
+            LoadUsers();
+            LoadRecords();
+
+            hasUnsavedChanges = false;
+            Console.WriteLine($"\nЗавантажено -> послуг: {catCount}, користувачів: {userCount}, записів: {count}.");
+        }
+
+        // Запит при виході, якщо є незбережені зміни (Рівень Б)
+        static void AskSaveBeforeExit()
+        {
+            if (!hasUnsavedChanges) return; // якщо змін не було — виходимо мовчки
+
+            Console.Write("\nЄ незбережені зміни! Зберегти дані у файли перед виходом? [1 - так, 0 - ні]: ");
+            string ans = (Console.ReadLine() ?? "").Trim().ToLower();
+            if (ans == "1" || ans == "так" || ans == "т")
+            {
+                SaveAll();
+            }
         }
     }
 } 
