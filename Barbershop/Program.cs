@@ -26,7 +26,7 @@ namespace Barbershop
         static string[] catNames = new string[CatCapacity];  // назви послуг
         static bool[] catActive = new bool[CatCapacity];     // true = активна, false = вимкнена
         static int catCount = 0;                             // скільки послуг є зараз
-        static int nextCatId = 1;                            // наступний код для нової послуги
+        static int nextCatId = 1;                            // наступний код для нової послуги 
 
 
         // ЛАБОРАТОРНА 14: СУТНІСТЬ КОРИСТУВАЧІ
