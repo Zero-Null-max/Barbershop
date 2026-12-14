@@ -1560,5 +1560,89 @@ namespace Barbershop
 
             nextUserId = maxId + 1;
         }
+
+        // Збереження записів клієнтів у records.txt (усі 8 полів)
+        static void SaveRecords()
+        {
+            string path = PathTo("records.txt");
+            string[] lines = new string[count]; // масив суворо на count, не на 100
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = ids[i] + ";"
+                         + clients[i] + ";"
+                         + masters[i] + ";"
+                         + serviceCodes[i] + ";"
+                         + dates[i].ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture) + ";"
+                         + serviceDurations[i] + ";"
+                         + prices[i].ToString(CultureInfo.InvariantCulture) + ";"
+                         + isDone[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8); // перезапис у UTF-8
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти records.txt: {e.Message}");
+            }
+        }
+
+        // Завантаження записів клієнтів із records.txt через StreamReader
+        static void LoadRecords()
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл записів не знайдено — починаємо з порожнього сховища.");
+                return;
+            }
+
+            count = 0; // обов'язково обнуляємо перед читанням
+            int maxId = 0;
+
+            try
+            {
+                // using автоматично закриє файл навіть при помилці всередині
+                using (StreamReader reader = new StreamReader(path, Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (line.Trim().Length == 0) continue; // пропускаємо порожні рядки
+                        if (count == Capacity) break;          // стоп при заповненні масиву
+
+                        string[] parts = line.Split(';');
+                        if (parts.Length != 8) continue;       // пропускаємо битий рядок (має бути 8 полів)
+
+                        if (!int.TryParse(parts[0], out int id)) continue;
+                        if (!int.TryParse(parts[3], out int code)) continue;
+                        if (!DateTime.TryParseExact(parts[4], "dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)) continue;
+                        if (!int.TryParse(parts[5], out int mins)) continue;
+                        if (!double.TryParse(parts[6], NumberStyles.Float, CultureInfo.InvariantCulture, out double price)) continue;
+                        if (!bool.TryParse(parts[7], out bool done)) continue;
+
+                        ids[count] = id;
+                        clients[count] = parts[1];
+                        masters[count] = parts[2];
+                        serviceCodes[count] = code;
+                        dates[count] = date;
+                        serviceDurations[count] = mins;
+                        prices[count] = price;
+                        isDone[count] = done;
+                        count++;
+
+                        if (id > maxId) maxId = id;
+                    }
+                }
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати records.txt: {e.Message}");
+            }
+
+            nextId = maxId + 1; // гарантує, що нові ID не повторять завантажені
+        }
     }
 } 
