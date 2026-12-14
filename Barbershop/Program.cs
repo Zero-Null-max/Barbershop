@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.Timers;
-using System.Text; // обов'язково для роботи з байтами Encoding.UTF8
+using System.Text; 
+using System.Globalization; // для крапки в цінах і точного формату дат
 
 namespace Barbershop
 {
@@ -39,6 +40,9 @@ namespace Barbershop
         static int userCount = 0;
         static int nextUserId = 1;
         static int currentUserIndex = -1;                     // індекс користувача, який зараз увійшов (-1 = ніхто)
+
+        static bool hasUnsavedChanges = false; // чи змінювались дані після останнього збереження
+
 
         static void Main(string[] args)
         {
@@ -1429,6 +1433,132 @@ namespace Barbershop
             }
             Console.WriteLine("\n[ВІДМОВА У ДОСТУПІ]: ця дія дозволена виключно адміністраторам!");
             return false;
+        }
+
+
+        // Будує повний шлях до файлу в папці запуску (bin\Debug\...)
+        static string PathTo(string fileName)
+        {
+            return Path.Combine(AppContext.BaseDirectory, fileName);
+        }
+
+        // Збереження довідника послуг у services.txt
+        static void SaveServices()
+        {
+            string path = PathTo("services.txt");
+            string[] lines = new string[catCount]; // масив рівно на заповнені рядки
+
+            for (int i = 0; i < catCount; i++)
+            {
+                lines[i] = catIds[i] + ";" + catNames[i] + ";" + catActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8); // перезаписує файл в UTF-8
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти services.txt: {e.Message}");
+            }
+        }
+
+        // Завантаження довідника послуг із services.txt
+        static void LoadServices()
+        {
+            string path = PathTo("services.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл послуг не знайдено — буде створено початковий довідник.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            catCount = 0; // обнуляємо перед читанням, щоб не подвоїти дані
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue; // пропускаємо порожні рядки
+                if (catCount == CatCapacity) break;        // захист від переповнення масиву
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 3) continue;           // пропускаємо битий рядок
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!bool.TryParse(parts[2], out bool active)) continue;
+
+                catIds[catCount] = id;
+                catNames[catCount] = parts[1];
+                catActive[catCount] = active;
+                catCount++;
+
+                if (id > maxId) maxId = id;
+            }
+
+            nextCatId = maxId + 1; // наступний ID не перетнеться зі старими
+        }
+
+        // Збереження користувачів у users.txt
+        static void SaveUsers()
+        {
+            string path = PathTo("users.txt");
+            string[] lines = new string[userCount];
+
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";" + logins[i] + ";" + hashes[i] + ";"
+                         + fullNames[i] + ";" + roles[i] + ";" + userActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти users.txt: {e.Message}");
+            }
+        }
+
+        // Завантаження користувачів із users.txt
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл користувачів не знайдено — буде створено адміна за замовчуванням.");
+                return;
+            }
+
+            string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+            userCount = 0; // обов'язкове обнулення
+            int maxId = 0;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+                if (userCount == UserCapacity) break;
+
+                string[] parts = lines[i].Split(';');
+                if (parts.Length != 6) continue; // перевірка кількості полів
+
+                if (!int.TryParse(parts[0], out int id)) continue;
+                if (!int.TryParse(parts[2], out int hash)) continue;
+                if (!bool.TryParse(parts[5], out bool active)) continue;
+
+                userIds[userCount] = id;
+                logins[userCount] = parts[1];
+                hashes[userCount] = hash;
+                fullNames[userCount] = parts[3];
+                roles[userCount] = parts[4];
+                userActive[userCount] = active;
+                userCount++;
+
+                if (id > maxId) maxId = id;
+            }
+
+            nextUserId = maxId + 1;
         }
     }
 } 
