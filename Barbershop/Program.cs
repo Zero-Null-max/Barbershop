@@ -1778,5 +1778,182 @@ namespace Barbershop
                 Console.WriteLine("Можливо, файл зараз відкритий в Excel — закрийте його.");
             }
         }
+
+        // Імпорт записів із CSV (без List<T>, із вибором режиму, перевірками й звітом)
+        static void ImportCsv()
+        {
+            Console.Write("Введіть назву CSV-файлу (або Enter для records.csv): ");
+            string fileName = (Console.ReadLine() ?? "").Trim();
+            if (fileName.Length == 0) fileName = "records.csv";
+
+            string path = PathTo(fileName);
+
+            // Рівень Б: вибір поведінки ДО читання
+            Console.WriteLine("Оберіть режим імпорту:");
+            Console.WriteLine("1. Додати прочитані записи до наявних");
+            Console.WriteLine("2. Замінити все поточне сховище");
+            int mode = ReadInt("Ваш вибір ", 1, 2);
+
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine($"Помилка: файл «{fileName}» не знайдено.");
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: папку з файлом не знайдено.");
+                return;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на читання цього файлу.");
+                return;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати файл: {e.Message}");
+                Console.WriteLine("Можливо, файл відкритий в Excel.");
+                return;
+            }
+
+            if (lines.Length == 0)
+            {
+                Console.WriteLine("Файл порожній.");
+                return;
+            }
+
+            // Якщо обрано «Замінити», очищаємо сховище тільки після успішного читання файлу
+            if (mode == 2)
+            {
+                count = 0;
+                nextId = 1;
+            }
+
+            string[] errors = new string[lines.Length]; // фіксований масив під звіт про помилки
+            int rejected = 0;
+            int readCount = 0;
+            int accepted = 0;
+            int overflowCount = 0;
+            bool checkedHeader = false;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                if (string.IsNullOrWhiteSpace(line)) continue; // ігноруємо порожні рядки
+
+                string[] parts = line.Split(Separator);
+
+                // Перевірка першого непорожнього рядка на заголовок (перше поле — не число)
+                if (!checkedHeader)
+                {
+                    checkedHeader = true;
+                    if (!int.TryParse(parts[0].Trim(), out _))
+                    {
+                        Console.WriteLine($"Пропущено заголовок у рядку {i + 1}.");
+                        continue;
+                    }
+                }
+
+                readCount++;
+
+                // 1. Перевірка кількості полів
+                if (parts.Length != 8)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: полів {parts.Length} замість 8";
+                    continue;
+                }
+
+                // 2. Перевірка типів через TryParse (без try/catch на числах)
+                if (!int.TryParse(parts[0].Trim(), out int id) || id <= 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[0]}» не є коректним номером ID";
+                    continue;
+                }
+
+                string client = parts[1].Trim();
+                string master = parts[2].Trim();
+                if (client.Length == 0 || master.Length == 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: порожнє ім'я клієнта або майстра";
+                    continue;
+                }
+
+                if (!int.TryParse(parts[3].Trim(), out int code))
+                {
+                    errors[rejected++] = $"рядок {i + 1}: код послуги «{parts[3]}» не є числом";
+                    continue;
+                }
+
+                string[] dateFormats = { "dd.MM.yyyy HH:mm", "dd.MM.yyyy" };
+                if (!DateTime.TryParseExact(parts[4].Trim(), dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                {
+                    errors[rejected++] = $"рядок {i + 1}: некоректна дата «{parts[4]}»";
+                    continue;
+                }
+
+                if (!int.TryParse(parts[5].Trim(), out int mins) || mins <= 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: тривалість «{parts[5]}» некоректна";
+                    continue;
+                }
+
+                if (!double.TryParse(parts[6].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double price) || price < 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: некоректна ціна «{parts[6]}»";
+                    continue;
+                }
+
+                if (!bool.TryParse(parts[7].Trim(), out bool done))
+                {
+                    errors[rejected++] = $"рядок {i + 1}: статус «{parts[7]}» не є true/false";
+                    continue;
+                }
+
+                // 3. Перевірка переповнення сховища (Рівень Б)
+                if (count >= Capacity)
+                {
+                    overflowCount++;
+                    errors[rejected++] = $"рядок {i + 1}: сховище заповнене (ліміт {Capacity})";
+                    continue;
+                }
+
+                // Захист від дублікату ID у режимі додавання
+                if (FindIndexById(id) >= 0) id = nextId;
+                if (id >= nextId) nextId = id + 1;
+
+                ids[count] = id;
+                clients[count] = client;
+                masters[count] = master;
+                serviceCodes[count] = code;
+                dates[count] = date;
+                serviceDurations[count] = mins;
+                prices[count] = price;
+                isDone[count] = done;
+
+                count++;
+                accepted++;
+                hasUnsavedChanges = true;
+            }
+
+            // 4. Звіт про імпорт
+            Console.WriteLine("\n=== ЗВІТ ПРО ІМПОРТ CSV ===");
+            Console.WriteLine($"Прочитано рядків даних: {readCount}");
+            Console.WriteLine($"Прийнято: {accepted}");
+            Console.WriteLine($"Відкинуто: {rejected}");
+            if (overflowCount > 0)
+            {
+                Console.WriteLine($"З них не вмістилося через переповнення сховища: {overflowCount}");
+            }
+
+            for (int i = 0; i < rejected; i++)
+            {
+                Console.WriteLine($"  {errors[i]}");
+            }
+        }
     }
 } 
