@@ -211,6 +211,14 @@ namespace Barbershop
                             if (CheckAdmin()) LoadAll();
                             Pause();
                             break;
+                        case "26":
+                            if (CheckAdmin()) ExportCsv();
+                            Pause();
+                            break;
+                        case "27":
+                            if (CheckAdmin()) ImportCsv();
+                            Pause();
+                            break;
 
                         case "0":
                             Console.WriteLine("\nВихід із сесії користувача...");
@@ -263,6 +271,9 @@ namespace Barbershop
                 Console.WriteLine("20. Вимкнути послугу в довіднику");
                 Console.WriteLine("24. Зберегти всі дані у файли (Лаба 15)");
                 Console.WriteLine("25. Завантажити всі дані з файлів (Лаба 15)");
+                Console.WriteLine("26. Експорт записів у CSV (Лаба 16)");
+                Console.WriteLine("27. Імпорт записів із CSV (Лаба 16)");
+
 
             }
 
