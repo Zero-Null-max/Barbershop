@@ -8,6 +8,7 @@ namespace Barbershop
     internal class Program
     {
         const int Capacity = 100;
+        const string Separator = ";"; // роздільник CSV для українського Excel
         static int[] ids = new int[Capacity];
         static string[] clients = new string[Capacity];
         static string[] masters = new string[Capacity];
@@ -1706,6 +1707,75 @@ namespace Barbershop
             if (ans == "1" || ans == "так" || ans == "т")
             {
                 SaveAll();
+            }
+        }
+
+
+        // Огортає значення в лапки, якщо там є роздільник, лапки або перенесення рядка
+        static string Escape(string value)
+        {
+            if (value == null) return "";
+            bool needQuotes = value.Contains(Separator)
+                           || value.Contains("\"")
+                           || value.Contains("\n");
+            if (!needQuotes) return value;
+
+            // Спочатку подвоюємо внутрішні лапки, і тільки потім огортаємо з боків
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        // Експорт усіх записів у CSV-файл для Excel
+        static void ExportCsv()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів немає — нічого експортувати!");
+                return;
+            }
+
+            string path = PathTo("records.csv");
+            string[] lines = new string[count + 1]; // +1 рядок під заголовок
+
+            // Заголовок першого рядка
+            lines[0] = string.Join(Separator,
+                "Номер", "Клієнт", "Майстер", "КодПослуги", "Дата", "Хвилини", "Ціна", "Виконано");
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(Separator,
+                    ids[i].ToString(),
+                    Escape(clients[i]),
+                    Escape(masters[i]),
+                    serviceCodes[i].ToString(),
+                    dates[i].ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture),
+                    serviceDurations[i].ToString(),
+                    prices[i].ToString("F2", CultureInfo.InvariantCulture), // крапка в дробових числах
+                    isDone[i].ToString());
+            }
+
+            try
+            {
+                // UTF-8 із BOM (true), щоб Excel коректно відкрив кирилицю
+                File.WriteAllLines(path, lines, new UTF8Encoding(true));
+                Console.WriteLine($"Успішно вивантажено записів: {count}");
+                Console.WriteLine($"Файл: {path}");
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Помилка: файл не знайдено.");
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: папку для збереження не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав на запис у цю папку.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося записати файл: {e.Message}");
+                Console.WriteLine("Можливо, файл зараз відкритий в Excel — закрийте його.");
             }
         }
     }
